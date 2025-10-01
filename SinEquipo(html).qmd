@@ -1,0 +1,81 @@
+---
+title: "comparacion entre interes simple y interes compuesto"
+author: "rosendo hernandez arias correo: 2350465c@umich.mx"
+date: "univercidad michoacana de san nicolas de hidalgo"
+format: html
+editor: visual
+---
+
+# introduccion
+
+En esta actividad compararemos dos modelos fundamentales de las matematicas financieras: el interes simple y el interes compuesto. Ambos representan diferentes formas de calcular el crecimiento del dinero en el tiempo.
+
+
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+library(ggplot2)
+library(dplyr)
+library(purrr)
+library(tidyr)
+```
+# simulacion de datos
+
+```{r}
+# Parametros
+VA <- 1000
+r <- 0.05
+XN <- 20
+
+# interes simple he interes compuesto
+datos <- data.frame(
+  años = 0: XN,
+  Vf = VA * (1 + r * (0: XN)),
+  Sn = VA * (1 - r)^(0: XN)
+) %>% 
+  pivot_longer(cols = c(Vf, Sn), names_to = "tipo", values_to = "monto")
+
+# interes compuesto con fluctuaciones brownianas
+set.seed(123)
+n_simulaciones <- 5
+simulaciones <- map_dfr(1:n_simulaciones, ~{
+  crecimiento <- VA * exp((r - 0.5 * 0.1^2) * (0: XN) + 0.1 * cumsum(c(0, rnorm(XN, 0, 1))))
+  data.frame(años = 0: XN, monto = crecimiento, sim = .x, tipo = "browniano")
+})
+```
+
+# Gráfica Comparativa
+
+```{r}
+ggplot() +
+  geom_line(data = filter(datos, tipo == "Vf"), 
+            aes(x = años, y = monto), color = "red", size = 1) +
+  geom_line(data = filter(datos, tipo == "Sn"), 
+            aes(x = años, y = monto), color = "blue", size = 1) +
+  geom_line(data = simulaciones,
+            aes( x = años, y = monto, group = sim),
+            color = "darkgreen",alpha = 0.5, linetype = "dashed")+
+    labs(
+    title = "comparación de modelos de interes",
+    x = "años",
+    y = "monto ($)",) +
+  theme_bw()
+```
+
+# Resultados Finales
+
+```{r}
+# cálculo de resultados finales
+ultimo_valor <- datos %>%
+  filter(años == XN) %>%
+  pivot_wider(names_from = tipo, values_from = monto)
+
+# Mostrar resultados sin comillas invertidas
+
+print("------------------\n")
+print(paste("despues de",XN,"años"))
+print("la coparacion del interes simple y el interes compuesto fue de:")
+print(paste("interes simple:",round(ultimo_valor$Vf, 2)," interes cmpuesto:",round(ultimo_valor$Sn, 2)))
+print(paste("la diferencia es de:",round(ultimo_valor$Sn - ultimo_valor$Vf, 2)))
+print(paste("la ventaja mas notroria del intres simple y el interes compuesto es de:",round((ultimo_valor$Sn/ultimo_valor$Vf - 1) * 100, 1)))
+```
